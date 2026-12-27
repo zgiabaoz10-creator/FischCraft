@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.FishingRodItem;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.server.world.ServerWorld;
@@ -12,11 +13,14 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.world.World;
+import net.minecraft.item.Item.TooltipContext;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
@@ -31,25 +35,66 @@ public class FischCraft implements ModInitializer {
         "Whirlpool", "Spirit Hook", "Meteor Cast"
     };
 
-    public static final Item FISCH_ROD = Registry.register(
-        Registries.ITEM,
-        Identifier.of(MOD_ID, "fisch_rod"),
-        new FischRod(new Item.Settings().maxDamage(256))
-    );
+    // Rod stats are kept in one place so each rod can be balanced independently.
+    public record RodStats(double lureSpeed, double luck, double stability, double lineLength) {}
+
+    public static final RodStats BASIC_STATS = new RodStats(1.00, 1.00, 1.00, 1.00);
+    public static final RodStats SWIFT_STATS = new RodStats(1.35, 0.90, 0.95, 1.10);
+    public static final RodStats LUCKY_STATS = new RodStats(0.90, 1.45, 1.00, 1.00);
+    public static final RodStats STEADY_STATS = new RodStats(0.95, 1.05, 1.50, 1.00);
+    public static final RodStats LONGCAST_STATS = new RodStats(0.95, 1.00, 0.95, 1.60);
+
+    public static final Item FISCH_ROD = registerRod("fisch_rod", BASIC_STATS, 256);
+    public static final Item SWIFT_ROD = registerRod("swift_rod", SWIFT_STATS, 300);
+    public static final Item LUCKY_ROD = registerRod("lucky_rod", LUCKY_STATS, 280);
+    public static final Item STEADY_ROD = registerRod("steady_rod", STEADY_STATS, 340);
+    public static final Item LONGCAST_ROD = registerRod("longcast_rod", LONGCAST_STATS, 320);
+
+    private static Item registerRod(String name, RodStats stats, int durability) {
+        return Registry.register(Registries.ITEM, Identifier.of(MOD_ID, name),
+            new FischRod(new Item.Settings().maxDamage(durability), stats));
+    }
+
+    public static RodStats getStats(ItemStack stack) {
+        Item item = stack.getItem();
+        if (item == SWIFT_ROD) return SWIFT_STATS;
+        if (item == LUCKY_ROD) return LUCKY_STATS;
+        if (item == STEADY_ROD) return STEADY_STATS;
+        if (item == LONGCAST_ROD) return LONGCAST_STATS;
+        return BASIC_STATS;
+    }
 
     @Override
     public void onInitialize() {
-        System.out.println("[FischCraft] Loaded seven rod skills.");
+        System.out.println("[FischCraft] Loaded rod collection and seven rod skills.");
     }
 
     private static class FischRod extends FishingRodItem {
-        FischRod(Settings settings) { super(settings); }
+        private final RodStats stats;
+
+        FischRod(Settings settings, RodStats stats) {
+            super(settings);
+            this.stats = stats;
+        }
+
+        @Override
+        public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
+            super.appendTooltip(stack, context, tooltip, type);
+            tooltip.add(Text.literal("Lure Speed: " + format(stats.lureSpeed())).formatted(Formatting.AQUA));
+            tooltip.add(Text.literal("Luck: " + format(stats.luck())).formatted(Formatting.GREEN));
+            tooltip.add(Text.literal("Stability: " + format(stats.stability())).formatted(Formatting.YELLOW));
+            tooltip.add(Text.literal("Line Length: " + format(stats.lineLength()) + "x").formatted(Formatting.LIGHT_PURPLE));
+        }
+
+        private static String format(double value) {
+            return String.format(java.util.Locale.ROOT, "%.2f", value);
+        }
 
         @Override
         public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
             ItemStack stack = user.getStackInHand(hand);
 
-            // Keep vanilla cast/reel behaviour whenever the player is not selecting/using a skill.
+            // Preserve vanilla fishing whenever the player is not selecting or using a skill.
             if (user.fishHook == null) {
                 if (user.isSneaking()) {
                     if (!world.isClient) {
@@ -63,8 +108,7 @@ public class FischCraft implements ModInitializer {
                 return super.use(world, user, hand);
             }
 
-            // Skills can only be activated while a fishing bobber is active.
-            // Sneak + right-click casts the selected skill; normal right-click reels in normally.
+            // Sneak + right-click uses the selected skill; ordinary right-click reels in.
             if (user.isSneaking()) {
                 if (!world.isClient) {
                     UUID id = user.getUuid();
@@ -80,7 +124,6 @@ public class FischCraft implements ModInitializer {
                 }
                 return TypedActionResult.success(stack, world.isClient);
             }
-
             return super.use(world, user, hand);
         }
     }
@@ -122,9 +165,9 @@ public class FischCraft implements ModInitializer {
                 for (int ring = 0; ring < 3; ring++) {
                     for (int i = 0; i < 20; i++) {
                         double a = i * Math.PI / 10.0;
-                        double r = 0.45 + ring * 0.35;
+                        double radius = 0.45 + ring * 0.35;
                         world.spawnParticles(ParticleTypes.BUBBLE,
-                            tx + Math.cos(a) * r, y + ring * 0.25, tz + Math.sin(a) * r,
+                            tx + Math.cos(a) * radius, y + ring * 0.25, tz + Math.sin(a) * radius,
                             1, 0, 0.04, 0, 0.01);
                     }
                 }
