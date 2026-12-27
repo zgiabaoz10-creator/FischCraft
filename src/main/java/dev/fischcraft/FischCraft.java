@@ -3,6 +3,7 @@ package dev.fischcraft;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.FishingRodItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.server.world.ServerWorld;
@@ -41,34 +42,46 @@ public class FischCraft implements ModInitializer {
         System.out.println("[FischCraft] Loaded seven rod skills.");
     }
 
-    private static class FischRod extends Item {
+    private static class FischRod extends FishingRodItem {
         FischRod(Settings settings) { super(settings); }
 
         @Override
         public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
             ItemStack stack = user.getStackInHand(hand);
-            if (world.isClient) return TypedActionResult.success(stack);
 
-            UUID id = user.getUuid();
-            int selected = SELECTED.getOrDefault(id, 0);
+            // Keep vanilla cast/reel behaviour whenever the player is not selecting/using a skill.
+            if (user.fishHook == null) {
+                if (user.isSneaking()) {
+                    if (!world.isClient) {
+                        UUID id = user.getUuid();
+                        int selected = (SELECTED.getOrDefault(id, 0) + 1) % SKILLS.length;
+                        SELECTED.put(id, selected);
+                        user.sendMessage(Text.literal("§bFischCraft §7» §fSelected: §e" + SKILLS[selected]), true);
+                    }
+                    return TypedActionResult.success(stack, world.isClient);
+                }
+                return super.use(world, user, hand);
+            }
 
+            // Skills can only be activated while a fishing bobber is active.
+            // Sneak + right-click casts the selected skill; normal right-click reels in normally.
             if (user.isSneaking()) {
-                selected = (selected + 1) % SKILLS.length;
-                SELECTED.put(id, selected);
-                user.sendMessage(Text.literal("§bFischCraft §7» §fSkill: §e" + SKILLS[selected]), true);
-                return TypedActionResult.success(stack);
+                if (!world.isClient) {
+                    UUID id = user.getUuid();
+                    int selected = SELECTED.getOrDefault(id, 0);
+                    long now = world.getTime();
+                    long last = LAST_CAST.getOrDefault(id, -1000L);
+                    if (now - last < 12) {
+                        user.sendMessage(Text.literal("§cSkill is recharging!"), true);
+                        return TypedActionResult.fail(stack);
+                    }
+                    LAST_CAST.put(id, now);
+                    cast((ServerWorld) world, user, selected);
+                }
+                return TypedActionResult.success(stack, world.isClient);
             }
 
-            long now = world.getTime();
-            long last = LAST_CAST.getOrDefault(id, -1000L);
-            if (now - last < 12) {
-                user.sendMessage(Text.literal("§cSkill is recharging!"), true);
-                return TypedActionResult.fail(stack);
-            }
-            LAST_CAST.put(id, now);
-
-            cast((ServerWorld) world, user, selected);
-            return TypedActionResult.success(stack);
+            return super.use(world, user, hand);
         }
     }
 
@@ -85,27 +98,27 @@ public class FischCraft implements ModInitializer {
             SoundCategory.PLAYERS, 0.9F, 0.8F + skill * 0.08F);
 
         switch (skill) {
-            case 0 -> { // Slash
+            case 0 -> {
                 for (int i = -3; i <= 3; i++) {
                     world.spawnParticles(ParticleTypes.SWEEP_ATTACK, tx, ty + i * 0.18, tz, 1, 0, 0, 0, 0);
                     world.spawnParticles(ParticleTypes.CRIT, tx, ty + i * 0.18, tz, 2, 0.12, 0.12, 0.12, 0.02);
                 }
             }
-            case 1 -> { // Water Slash
+            case 1 -> {
                 world.spawnParticles(ParticleTypes.SPLASH, tx, ty, tz, 35, 0.8, 0.5, 0.8, 0.12);
                 world.spawnParticles(ParticleTypes.BUBBLE, tx, ty, tz, 18, 0.6, 0.5, 0.6, 0.08);
             }
-            case 2 -> { // Lightning Strike
+            case 2 -> {
                 world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, tx, ty + 1, tz, 45, 0.5, 1.0, 0.5, 0.15);
                 world.spawnParticles(ParticleTypes.FLASH, tx, ty + 1, tz, 1, 0, 0, 0, 0);
                 world.playSound(null, player.getBlockPos(), SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER,
                     SoundCategory.PLAYERS, 0.55F, 1.3F);
             }
-            case 3 -> { // Aqua Burst
+            case 3 -> {
                 world.spawnParticles(ParticleTypes.BUBBLE, tx, ty, tz, 60, 1.2, 1.0, 1.2, 0.16);
                 world.spawnParticles(ParticleTypes.SPLASH, tx, ty, tz, 45, 1.0, 0.8, 1.0, 0.2);
             }
-            case 4 -> { // Whirlpool
+            case 4 -> {
                 for (int ring = 0; ring < 3; ring++) {
                     for (int i = 0; i < 20; i++) {
                         double a = i * Math.PI / 10.0;
@@ -117,7 +130,7 @@ public class FischCraft implements ModInitializer {
                 }
                 world.spawnParticles(ParticleTypes.SPLASH, tx, y, tz, 25, 0.7, 0.2, 0.7, 0.08);
             }
-            case 5 -> { // Spirit Hook
+            case 5 -> {
                 for (int i = 1; i <= 12; i++) {
                     double f = i / 12.0;
                     world.spawnParticles(ParticleTypes.END_ROD,
@@ -126,7 +139,7 @@ public class FischCraft implements ModInitializer {
                 }
                 world.spawnParticles(ParticleTypes.SOUL, tx, ty, tz, 20, 0.35, 0.35, 0.35, 0.05);
             }
-            case 6 -> { // Meteor Cast
+            case 6 -> {
                 world.spawnParticles(ParticleTypes.FLAME, tx, ty + 2, tz, 45, 0.5, 0.8, 0.5, 0.12);
                 world.spawnParticles(ParticleTypes.LAVA, tx, ty, tz, 12, 0.45, 0.2, 0.45, 0.02);
                 world.spawnParticles(ParticleTypes.EXPLOSION, tx, ty, tz, 1, 0, 0, 0, 0);
