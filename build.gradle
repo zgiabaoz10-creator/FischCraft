@@ -30,8 +30,10 @@ tasks.withType(JavaCompile).configureEach {
     it.options.encoding = 'UTF-8'
 }
 
-mixin {
-    defaultRefmapName = "fischcraft-refmap.json"
+loom {
+    mixin {
+        defaultRefmapName = "fischcraft-refmap.json"
+    }
 }
 
 java {
