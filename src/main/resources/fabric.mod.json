@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "fischcraft",
+  "version": "${version}",
+  "name": "FischCraft",
+  "description": "A magical fishing-rod skill system with seven selectable abilities.",
+  "authors": ["FischCraft Team"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.fischcraft.FischCraft"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.5",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
