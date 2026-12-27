@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.fischcraft.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "fischcraft-refmap.json",
+  "mixins": [
+    "FishingBobberEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
