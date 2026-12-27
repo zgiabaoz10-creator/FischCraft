@@ -1,3 +1,7 @@
 {
-  "item.fischcraft.fisch_rod": "Fisch Rod"
+  "item.fischcraft.fisch_rod": "Fisch Rod",
+  "item.fischcraft.swift_rod": "Swift Rod",
+  "item.fischcraft.lucky_rod": "Lucky Rod",
+  "item.fischcraft.steady_rod": "Steady Rod",
+  "item.fischcraft.longcast_rod": "Longcast Rod"
 }
