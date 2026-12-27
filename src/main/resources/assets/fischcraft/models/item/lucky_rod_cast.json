@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "fischcraft:item/fisch_rod_cast"
-  }
+  "parent": "fischcraft:item/rod_3d_cast"
 }
