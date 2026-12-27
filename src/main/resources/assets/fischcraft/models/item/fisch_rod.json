@@ -1,11 +1,10 @@
 {
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "fischcraft:item/fisch_rod"
-  },
+  "parent": "fischcraft:item/rod_3d",
   "overrides": [
     {
-      "predicate": { "cast": 1.0 },
+      "predicate": {
+        "cast": 1
+      },
       "model": "fischcraft:item/fisch_rod_cast"
     }
   ]
