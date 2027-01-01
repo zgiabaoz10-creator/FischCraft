@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "bloxfruits",
+  "version": "${version}",
+  "name": "Blox Fruits Adventure",
+  "description": "A multiplayer-friendly pirate adventure progression mod.",
+  "authors": ["Blox Fruits Adventure Team"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.bloxfruits.BloxFruitsMod"],
+    "client": ["com.bloxfruits.client.BloxFruitsClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
